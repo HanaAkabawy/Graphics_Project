@@ -21,10 +21,30 @@ bool our::ShaderProgram::attach(const std::string &filename, GLenum type) const 
     file.close();
 
     //TODO: Complete this function
-    //Note: The function "checkForShaderCompilationErrors" checks if there is
-    // an error in the given shader. You should use it to check if there is a
-    // compilation error and print it so that you can know what is wrong with
-    // the shader. The returned string will be empty if there is no errors.
+    // 1. Create shader object
+    GLuint shader = glCreateShader(type);
+    if(shader == 0){
+        std::cerr << "ERROR: Failed to create shader object for: " << filename << std::endl;
+        return false;
+    }
+
+    // 2. Provide source and compile
+    glShaderSource(shader, 1, &sourceCStr, nullptr);
+    glCompileShader(shader);
+
+    // 3. Check for compilation errors
+    std::string compileErrors = checkForShaderCompilationErrors(shader);
+    if(!compileErrors.empty()){
+        std::cerr << "Shader compilation failed for: " << filename << "\n" << compileErrors << std::endl;
+        glDeleteShader(shader);
+        return false;
+    }
+
+    // 4. Attach shader to program
+    glAttachShader(program, shader);
+
+    // 5. Delete shader (safe after attach)
+    glDeleteShader(shader);
 
     //We return true if the compilation succeeded
     return true;
@@ -34,10 +54,33 @@ bool our::ShaderProgram::attach(const std::string &filename, GLenum type) const 
 
 bool our::ShaderProgram::link() const {
     //TODO: Complete this function
-    //Note: The function "checkForLinkingErrors" checks if there is
-    // an error in the given program. You should use it to check if there is a
-    // linking error and print it so that you can know what is wrong with the
-    // program. The returned string will be empty if there is no errors.
+    // 1. Link the program
+    glLinkProgram(program);
+
+    // 2. Check for linking errors
+    std::string linkErrors = checkForLinkingErrors(program);
+    if(!linkErrors.empty()){
+        std::cerr << "Program linking failed:\n" << linkErrors << std::endl;
+        return false;
+    }
+
+    // 3. Make program active
+    glUseProgram(program);
+
+    // 4. Set safe default values for uniforms
+    GLint loc;
+    if((loc = glGetUniformLocation(program, "translation")) != -1)
+        glUniform2f(loc, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "scale")) != -1)
+        glUniform2f(loc, 1.0f, 1.0f);
+    if((loc = glGetUniformLocation(program, "red")) != -1)
+        glUniform4f(loc, 1.0f, 0.0f, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "green")) != -1)
+        glUniform4f(loc, 0.0f, 1.0f, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "blue")) != -1)
+        glUniform4f(loc, 0.0f, 0.0f, 1.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "size")) != -1)
+        glUniform1i(loc, 32);
 
     return true;
 }
