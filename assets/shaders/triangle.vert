@@ -15,6 +15,30 @@ out Varyings {
 // The default value for "translation" is (0.0, 0.0) and for "scale" is (1.0, 1.0).
 
 //TODO: (Req 1) Finish this shader
+uniform vec2 translation;
+uniform vec2 scale;
+
 
 void main(){
+    // Hard-coded triangle positions and colors in NDC
+    vec3 positions[3] = vec3[](
+        vec3(-0.5, -0.5, 0.0),
+        vec3( 0.5, -0.5, 0.0),
+        vec3( 0.0,  0.5, 0.0)
+    );
+
+    vec3 colors[3] = vec3[](
+        vec3(1.0, 0.0, 0.0),
+        vec3(0.0, 1.0, 0.0),
+        vec3(0.0, 0.0, 1.0)
+    );
+
+    // Use gl_VertexID to index into the arrays
+    int id = gl_VertexID % 3;
+    vec3 pos = positions[id];
+    vs_out.color = colors[id];
+
+    // Apply scale and translation to the XY components
+    vec2 transformed_xy = scale * pos.xy + translation;
+    gl_Position = vec4(transformed_xy, pos.z, 1.0);
 }

@@ -20,24 +20,62 @@ bool our::ShaderProgram::attach(const std::string &filename, GLenum type) const 
     const char* sourceCStr = sourceString.c_str();
     file.close();
 
-    //TODO: Complete this function
-    //Note: The function "checkForShaderCompilationErrors" checks if there is
-    // an error in the given shader. You should use it to check if there is a
-    // compilation error and print it so that you can know what is wrong with
-    // the shader. The returned string will be empty if there is no errors.
+    GLuint shader = glCreateShader(type);
+    if(shader == 0){
+        std::cerr << "ERROR: Failed to create shader object for: " << filename << std::endl;
+        return false;
+    }
 
-    //We return true if the compilation succeeded
+    glShaderSource(shader, 1, &sourceCStr, nullptr);
+    glCompileShader(shader);
+
+    std::string compileErrors = checkForShaderCompilationErrors(shader);
+    if(!compileErrors.empty()){
+        std::cerr << "Shader compilation failed for: " << filename << "\n" << compileErrors << std::endl;
+        glDeleteShader(shader);
+        return false;
+    }
+
+    glAttachShader(program, shader);
+
+    // NOTE: Shader deletion is safe after attach
+    glDeleteShader(shader);
+
     return true;
 }
 
-
-
 bool our::ShaderProgram::link() const {
-    //TODO: Complete this function
-    //Note: The function "checkForLinkingErrors" checks if there is
-    // an error in the given program. You should use it to check if there is a
-    // linking error and print it so that you can know what is wrong with the
-    // program. The returned string will be empty if there is no errors.
+     if(this->program == 0){
+        std::cerr << "ERROR: No GL program object to link." << std::endl;
+        return false;
+    }
+
+    glLinkProgram(this->program);
+
+    // Check linking errors
+    std::string linkErrors = checkForLinkingErrors(this->program);
+    if(!linkErrors.empty()){
+        std::cerr << "Program linking failed:\n" << linkErrors << std::endl;
+        return false;
+    }
+
+    // Make sure program is active before setting any default uniforms
+    glUseProgram(this->program);
+
+    // Set safe default values to prevent runtime GL errors
+    GLint loc;
+    if((loc = glGetUniformLocation(program, "translation")) != -1)
+        glUniform2f(loc, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "scale")) != -1)
+        glUniform2f(loc, 1.0f, 1.0f);
+    if((loc = glGetUniformLocation(program, "red")) != -1)
+        glUniform4f(loc, 1.0f, 0.0f, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "green")) != -1)
+        glUniform4f(loc, 0.0f, 1.0f, 0.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "blue")) != -1)
+        glUniform4f(loc, 0.0f, 0.0f, 1.0f, 0.0f);
+    if((loc = glGetUniformLocation(program, "size")) != -1)
+        glUniform1i(loc, 32); // checkerboard tile size default
 
     return true;
 }
@@ -47,7 +85,6 @@ bool our::ShaderProgram::link() const {
 ////////////////////////////////////////////////////////////////////
 
 std::string checkForShaderCompilationErrors(GLuint shader){
-     //Check and return any error in the compilation process
     GLint status;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &status);
     if (!status) {
@@ -63,7 +100,6 @@ std::string checkForShaderCompilationErrors(GLuint shader){
 }
 
 std::string checkForLinkingErrors(GLuint program){
-     //Check and return any error in the linking process
     GLint status;
     glGetProgramiv(program, GL_LINK_STATUS, &status);
     if (!status) {

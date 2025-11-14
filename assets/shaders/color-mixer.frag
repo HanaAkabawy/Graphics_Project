@@ -19,7 +19,20 @@ out vec4 frag_color;
 // (which is defined in the "dot" function).
 
 //TODO: (Req 1) Finish this shader and apply the channel mixing using the "dot" function.
+out vec4 frag_color;
+
+// Each channel is represented by a vec4 that mixes r,g,b, and bias (a)
+uniform vec4 red;
+uniform vec4 green;
+uniform vec4 blue;
 
 void main(){
-    frag_color = fs_in.color;
+    vec4 in_color = vec4(fs_in.color, 1.0);
+
+    // Compute each output channel by dot product with the corresponding vector.
+    float r = dot(red, in_color);
+    float g = dot(green, in_color);
+    float b = dot(blue, in_color);
+
+    frag_color = vec4(r, g, b, 1.0);
 }
